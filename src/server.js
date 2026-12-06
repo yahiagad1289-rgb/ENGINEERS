@@ -4,6 +4,8 @@ require("dotenv").config();
 const app = express();
 
 app.use(express.json());
+const bikeRoutes = require("./routes/bike.routes");
+app.use("/api/bikes", bikeRoutes);
 
 app.get("/", (req, res) => {
   res.send("Smart Bike Rental API is running!");

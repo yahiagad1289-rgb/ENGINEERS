@@ -1,6 +1,6 @@
 // Person 3: User APIs. Mounted in routes/index.js as router.use('/users', userRoutes)
 const router = require('express').Router();
-const { authenticate } = require('../middleware/auth');
+const { authenticateToken: authenticate } = require('../middleware/auth.middleware');
 const ctrl = require('../controllers/user.controller');
 
 router.get('/me', authenticate, ctrl.getMe);

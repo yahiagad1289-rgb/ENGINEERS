@@ -1,11 +1,11 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/station.controller');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticateToken, requireAdmin } = require('../middleware/auth.middleware');
 
+// GET /api/stations - any logged-in user
+router.get('/', authenticateToken, ctrl.list);
 
-router.get('/', authenticate, ctrl.list);
-
-
-router.post('/', authenticate, authorize('admin'), ctrl.create);
+// POST /api/stations - admins only
+router.post('/', authenticateToken, requireAdmin, ctrl.create);
 
 module.exports = router;

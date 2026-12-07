@@ -22,3 +22,5 @@ app.use(express.json());
 
 
 app.use('/api/auth', authRoutes);
+const stationRoutes = require('./routes/station.routes');
+app.use('/api/stations', stationRoutes);

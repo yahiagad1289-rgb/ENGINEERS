@@ -6,18 +6,15 @@ async function list(req, res) {
   res.json(stations);
 }
 
-
+// POST /api/stations
 async function create(req, res) {
-  const { station_name, address, latitude, longitude, total_docks } = req.body || {};
+  const { station_name, location_description, latitude, longitude } = req.body || {};
 
-
-  if (!station_name || !address || !Number.isInteger(total_docks) || total_docks <= 0) {
+  if (!station_name || !location_description) {
     return res.status(400).json({
-      error: 'station_name, address and a positive whole number total_docks are required'
+      error: 'station_name and location_description are required'
     });
   }
-
-  // Optional location, but it must be valid if given
   if (latitude != null && !(latitude >= -90 && latitude <= 90)) {
     return res.status(400).json({ error: 'latitude must be between -90 and 90' });
   }
@@ -26,7 +23,7 @@ async function create(req, res) {
   }
 
   const station = await stationService.create({
-    station_name, address, latitude, longitude, total_docks
+    station_name, location_description, latitude, longitude
   });
   res.status(201).json(station);
 }

@@ -1,9 +1,8 @@
 const router = require('express').Router();
-const auth = require('../middleware/auth');
-const requireAdmin = require('../middleware/admin');
+const { authenticateToken, requireAdmin } = require('../middleware/auth.middleware');
 const ctrl = require('../controllers/report.controller');
 
-router.post('/', auth, ctrl.createReport);
-router.get('/', auth, requireAdmin, ctrl.getAllReports);
+router.post('/', authenticateToken, ctrl.createReport);
+router.get('/', authenticateToken, requireAdmin, ctrl.getAllReports);
 
 module.exports = router;

@@ -10,6 +10,7 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.send("Smart Bike Rental API is running!");
 });
+
 // Update bike GPS location
 app.post("/api/bikes/:id/location", deviceAuth, async (req, res) => {
   const { id } = req.params;
@@ -44,7 +45,8 @@ app.post("/api/bikes/:id/location", deviceAuth, async (req, res) => {
       message: "Server error"
     });
   }
-})
+});
+
 // Get bike GPS location
 app.get("/api/bikes/:id/location", locationAuth, async (req, res) => {
   const { id } = req.params;
@@ -66,18 +68,19 @@ app.get("/api/bikes/:id/location", locationAuth, async (req, res) => {
     });
   }
 });
+
+const authRoutes = require('./routes/auth.routes');
+app.use('/api/auth', authRoutes);
+
+const stationRoutes = require('./routes/station.routes');
+app.use('/api/stations', stationRoutes);
+
+// Person 8: Reports & Admin
+app.use('/api/reports', require('./routes/report.routes'));
+app.use('/api/admin', require('./routes/admin.routes'));
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
-
-const authRoutes = require('./routes/auth.routes');
-
-
-app.use(express.json());
-
-
-app.use('/api/auth', authRoutes);
-const stationRoutes = require('./routes/station.routes');
-app.use('/api/stations', stationRoutes);

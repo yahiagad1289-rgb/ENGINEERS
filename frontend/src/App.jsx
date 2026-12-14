@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import Navbar from "./components/Navbar";
@@ -6,6 +5,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ActiveRide from "./pages/ActiveRide";
 
 function Placeholder({ title }) {
   return (
@@ -50,10 +50,7 @@ export default function App() {
             element={<Placeholder title="Unlock Bike" />}
           />
 
-          <Route
-            path="/ride"
-            element={<Placeholder title="Active Ride" />}
-          />
+          <Route path="/ride" element={<ActiveRide />} />
 
           <Route
             path="/history"

@@ -6,6 +6,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Stations from "./pages/Stations";
+import Bikes from "./pages/Bikes";
 
 function Placeholder({ title }) {
   return (
@@ -37,12 +39,12 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route
             path="/stations"
-            element={<Placeholder title="Stations" />}
+            element={<Stations />}
           />
 
           <Route
             path="/bikes"
-            element={<Placeholder title="Bikes" />}
+            element={<Bikes />}
           />
 
           <Route

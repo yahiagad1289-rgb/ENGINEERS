@@ -1,0 +1,30 @@
+
+:root {
+  --color-gold: #B8812A;
+  --color-red: #C8282B;
+  --color-surface: #F7F5F0;
+  --color-ink: #111111;
+
+  --color-white: #FFFFFF;
+  --color-gray: #777777;
+  --color-border: #DDDDDD;
+
+  --font-family: Arial, sans-serif;
+
+  --spacing-small: 8px;
+  --spacing-medium: 16px;
+  --spacing-large: 24px;
+
+  --border-radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}

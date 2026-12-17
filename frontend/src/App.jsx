@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import Unlock from "./pages/Unlock";
 
 function Placeholder({ title }) {
   return (
@@ -47,7 +48,7 @@ export default function App() {
 
           <Route
             path="/unlock/:bikeId"
-            element={<Placeholder title="Unlock Bike" />}
+            element={<Unlock />}
           />
 
           <Route

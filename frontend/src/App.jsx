@@ -6,9 +6,14 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+<<<<<<< HEAD
+import Unlock from "./pages/Unlock";
+
+=======
 import History from "./pages/History";
 import Profile from "./profile";
 import DamageReport from "./pages/DamageReport";
+>>>>>>> origin/main
 function Placeholder({ title }) {
   return (
     <div style={{ padding: "24px" }}>
@@ -49,7 +54,7 @@ export default function App() {
 
           <Route
             path="/unlock/:bikeId"
-            element={<Placeholder title="Unlock Bike" />}
+            element={<Unlock />}
           />
 
           <Route

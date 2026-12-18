@@ -1,0 +1,17 @@
+.admin-page { max-width: 1000px; margin: 0 auto; padding: var(--spacing-large); }
+.admin-page h1 { margin-top: 0; }
+.admin-links { display: flex; gap: var(--spacing-medium); flex-wrap: wrap; margin-bottom: var(--spacing-large); }
+.admin-links a { padding: 10px 16px; background: var(--color-gold); color: var(--color-white); border-radius: var(--border-radius); text-decoration: none; font-weight: bold; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--spacing-medium); margin-bottom: var(--spacing-large); }
+.stat-card { background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: var(--spacing-medium); display: flex; flex-direction: column; gap: 4px; }
+.stat-value { font-size: 28px; font-weight: bold; color: var(--color-gold); }
+.stat-label { color: var(--color-gray); font-size: 14px; }
+.admin-form { display: flex; flex-wrap: wrap; gap: var(--spacing-small); background: var(--color-white); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: var(--spacing-medium); margin-bottom: var(--spacing-large); }
+.admin-form input, .admin-form select { padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; flex: 1 1 160px; }
+.admin-page button { padding: 8px 14px; border: none; border-radius: 6px; background: var(--color-ink); color: var(--color-white); cursor: pointer; }
+.admin-page table { width: 100%; border-collapse: collapse; background: var(--color-white); }
+.admin-page th, .admin-page td { border: 1px solid var(--color-border); padding: 8px; text-align: left; font-size: 14px; }
+.admin-page th { background: var(--color-surface); }
+.error { color: var(--color-red); }
+.success { color: green; }
+.filter-row { margin-bottom: var(--spacing-medium); display: flex; gap: var(--spacing-small); align-items: center; }

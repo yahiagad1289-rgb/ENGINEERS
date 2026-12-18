@@ -6,14 +6,15 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-<<<<<<< HEAD
 import Unlock from "./pages/Unlock";
 
-=======
 import History from "./pages/History";
 import Profile from "./profile";
+import AdminHome from "./pages/admin/AdminHome";
+import AdminStations from "./pages/admin/AdminStations";
+import AdminBikes from "./pages/admin/AdminBikes";
+import AdminReports from "./pages/admin/AdminReports";
 import DamageReport from "./pages/DamageReport";
->>>>>>> origin/main
 function Placeholder({ title }) {
   return (
     <div style={{ padding: "24px" }}>
@@ -80,24 +81,28 @@ export default function App() {
 
         {/* Protected Admin Pages */}
         <Route element={<ProtectedRoute adminOnly />}>
+                <Route
+          path="/admin"
+          element={<AdminHome />}
+        />
           <Route
             path="/admin/stations"
-            element={<Placeholder title="Admin Stations" />}
+            element={<AdminStations />}
           />
 
           <Route
             path="/admin/bikes"
-            element={<Placeholder title="Admin Bikes" />}
+            element={<AdminBikes />}
           />
 
           <Route
             path="/admin/reports"
-            element={<Placeholder title="Admin Reports" />}
+            element={<AdminReports />}
           />
 
           <Route
             path="/admin/stats"
-            element={<Placeholder title="Admin Statistics" />}
+            element={<AdminHome />}
           />
         </Route>
 

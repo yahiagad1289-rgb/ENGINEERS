@@ -6,8 +6,14 @@ import ProtectedRoute from "./components/ProtectedRoute";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+<<<<<<< HEAD
 import Unlock from "./pages/Unlock";
 
+=======
+import History from "./pages/History";
+import Profile from "./profile";
+import DamageReport from "./pages/DamageReport";
+>>>>>>> origin/main
 function Placeholder({ title }) {
   return (
     <div style={{ padding: "24px" }}>
@@ -58,17 +64,17 @@ export default function App() {
 
           <Route
             path="/history"
-            element={<Placeholder title="History" />}
+            element={<History />}
           />
 
           <Route
             path="/profile"
-            element={<Placeholder title="Profile" />}
+            element={<Profile />}
           />
 
           <Route
             path="/report"
-            element={<Placeholder title="Report Problem" />}
+            element={<DamageReport />}
           />
         </Route>
 

@@ -8,6 +8,10 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Stations from "./pages/Stations";
 import Bikes from "./pages/Bikes";
+import Unlock from "./pages/Unlock";
+import History from "./pages/History";
+import Profile from "./profile";
+import DamageReport from "./pages/DamageReport";
 
 function Placeholder({ title }) {
   return (
@@ -37,40 +41,16 @@ export default function App() {
 
         {/* Protected Rider Pages */}
         <Route element={<ProtectedRoute />}>
-          <Route
-            path="/stations"
-            element={<Stations />}
-          />
-
-          <Route
-            path="/bikes"
-            element={<Bikes />}
-          />
-
-          <Route
-            path="/unlock/:bikeId"
-            element={<Placeholder title="Unlock Bike" />}
-          />
-
+          <Route path="/stations" element={<Stations />} />
+          <Route path="/bikes" element={<Bikes />} />
+          <Route path="/unlock/:bikeId" element={<Unlock />} />
           <Route
             path="/ride"
             element={<Placeholder title="Active Ride" />}
           />
-
-          <Route
-            path="/history"
-            element={<Placeholder title="History" />}
-          />
-
-          <Route
-            path="/profile"
-            element={<Placeholder title="Profile" />}
-          />
-
-          <Route
-            path="/report"
-            element={<Placeholder title="Report Problem" />}
-          />
+          <Route path="/history" element={<History />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/report" element={<DamageReport />} />
         </Route>
 
         {/* Protected Admin Pages */}
@@ -79,17 +59,14 @@ export default function App() {
             path="/admin/stations"
             element={<Placeholder title="Admin Stations" />}
           />
-
           <Route
             path="/admin/bikes"
             element={<Placeholder title="Admin Bikes" />}
           />
-
           <Route
             path="/admin/reports"
             element={<Placeholder title="Admin Reports" />}
           />
-
           <Route
             path="/admin/stats"
             element={<Placeholder title="Admin Statistics" />}

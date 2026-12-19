@@ -32,6 +32,9 @@ export default function Register() {
         password,
       });
 
+      setSuccess(
+        "Registration successful! Redirecting to login..."
+      );
       setSuccess("Registration successful! Redirecting to login...");
 
       setTimeout(() => {

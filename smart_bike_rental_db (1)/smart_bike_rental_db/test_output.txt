@@ -1,0 +1,330 @@
+psql:01_schema.sql:10: NOTICE:  table "notifications" does not exist, skipping
+psql:01_schema.sql:11: NOTICE:  table "damage_reports" does not exist, skipping
+psql:01_schema.sql:12: NOTICE:  table "rentals" does not exist, skipping
+psql:01_schema.sql:13: NOTICE:  table "pricing_plans" does not exist, skipping
+psql:01_schema.sql:14: NOTICE:  table "bikes" does not exist, skipping
+psql:01_schema.sql:15: NOTICE:  table "docking_stations" does not exist, skipping
+psql:01_schema.sql:16: NOTICE:  table "rider_verifications" does not exist, skipping
+psql:01_schema.sql:17: NOTICE:  table "users" does not exist, skipping
+=== A. Column problems (expect 0 rows) ===
+ tbl | col | problem | erd_type | db_type 
+-----+-----+---------+----------+---------
+(0 rows)
+
+=== B. Foreign-key problems (expect 0 rows) ===
+ child | child_col | parent | problem 
+-------+-----------+--------+---------
+(0 rows)
+
+=== B2. All foreign keys in the database (with ON DELETE action) ===
+        child        |      child_col       |      parent      |   parent_col    |        conname        | on_delete 
+---------------------+----------------------+------------------+-----------------+-----------------------+-----------
+ bikes               | current_station_id   | docking_stations | station_id      | fk_bike_station       | NO ACTION
+ damage_reports      | bike_id              | bikes            | bike_id         | fk_damage_bike        | RESTRICT
+ damage_reports      | reviewed_by_admin_id | users            | user_id         | fk_damage_admin       | SET NULL
+ damage_reports      | rider_id             | users            | user_id         | fk_damage_rider       | RESTRICT
+ notifications       | rental_id            | rentals          | rental_id       | fk_notif_rental       | SET NULL
+ notifications       | user_id              | users            | user_id         | fk_notif_user         | CASCADE
+ rentals             | bike_id              | bikes            | bike_id         | fk_rental_bike        | NO ACTION
+ rentals             | end_station_id       | docking_stations | station_id      | fk_rental_end         | NO ACTION
+ rentals             | pricing_plan_id      | pricing_plans    | pricing_plan_id | fk_rental_plan        | NO ACTION
+ rentals             | rider_id             | users            | user_id         | fk_rental_rider       | NO ACTION
+ rentals             | start_station_id     | docking_stations | station_id      | fk_rental_start       | NO ACTION
+ rider_verifications | reviewed_by_admin_id | users            | user_id         | fk_verification_admin | SET NULL
+ rider_verifications | rider_id             | users            | user_id         | fk_verification_rider | CASCADE
+(13 rows)
+
+=== C. Tables present and row counts (expect 8 tables, all > 0 after sample data) ===
+         tbl         | rows 
+---------------------+------
+ users               |    6
+ rider_verifications |    4
+ docking_stations    |    4
+ bikes               |    6
+ pricing_plans       |    4
+ rentals             |    5
+ damage_reports      |    3
+ notifications       |    6
+(8 rows)
+
+=== D. Orphan check across all FKs (expect all zero) ===
+                    fk                    | orphans 
+------------------------------------------+---------
+ rider_verifications.rider_id             |       0
+ rider_verifications.reviewed_by_admin_id |       0
+ bikes.current_station_id                 |       0
+ rentals.rider_id                         |       0
+ rentals.bike_id                          |       0
+ rentals.pricing_plan_id                  |       0
+ rentals.start_station_id                 |       0
+ rentals.end_station_id                   |       0
+ damage_reports.bike_id                   |       0
+ damage_reports.rider_id                  |       0
+ damage_reports.reviewed_by_admin_id      |       0
+ notifications.user_id                    |       0
+ notifications.rental_id                  |       0
+(13 rows)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_ok 
+-----------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+ expect_fail 
+-------------
+ 
+(1 row)
+
+  kind   | outcome |                                  label                                   |                                        db_response                                         
+---------+---------+--------------------------------------------------------------------------+--------------------------------------------------------------------------------------------
+ valid   | PASS    | users: new rider                                                         | 
+ valid   | PASS    | rider_verifications: pending submission                                  | 
+ valid   | PASS    | docking_stations: station with no coordinates                            | 
+ valid   | PASS    | bikes: bike with no station (in use)                                     | 
+ valid   | PASS    | pricing_plans: new plan                                                  | 
+ valid   | PASS    | rentals: requested rental, no stations yet                               | 
+ valid   | PASS    | damage_reports: report without reviewer                                  | 
+ valid   | PASS    | notifications: system notification without rental                        | 
+ invalid | PASS    | users: duplicate email (UNIQUE)                                          | duplicate key value violates unique constraint "users_email_key"
+ invalid | PASS    | users: invalid role (CHECK)                                              | new row for relation "users" violates check constraint "chk_users_role"
+ invalid | PASS    | users: NULL email (NOT NULL)                                             | null value in column "email" of relation "users" violates not-null constraint
+ invalid | PASS    | rider_verifications: rider_id does not exist (FK)                        | insert or update on table "rider_verifications" violates foreign key constraint "fk_verifi
+ invalid | PASS    | rider_verifications: reviewed_by_admin_id does not exist (FK)            | insert or update on table "rider_verifications" violates foreign key constraint "fk_verifi
+ invalid | PASS    | rider_verifications: invalid status (CHECK)                              | new row for relation "rider_verifications" violates check constraint "chk_verification_sta
+ invalid | PASS    | rider_verifications: rejected without reason (CHECK)                     | new row for relation "rider_verifications" violates check constraint "chk_verification_rej
+ invalid | PASS    | docking_stations: invalid status (CHECK)                                 | new row for relation "docking_stations" violates check constraint "chk_station_status"
+ invalid | PASS    | docking_stations: latitude out of range (CHECK)                          | new row for relation "docking_stations" violates check constraint "chk_station_lat"
+ invalid | PASS    | bikes: duplicate qr_code (UNIQUE)                                        | duplicate key value violates unique constraint "bikes_qr_code_key"
+ invalid | PASS    | bikes: station does not exist (FK)                                       | insert or update on table "bikes" violates foreign key constraint "fk_bike_station"
+ invalid | PASS    | bikes: invalid status (CHECK)                                            | new row for relation "bikes" violates check constraint "chk_bike_status"
+ invalid | PASS    | pricing_plans: duplicate plan_name (UNIQUE)                              | duplicate key value violates unique constraint "pricing_plans_plan_name_key"
+ invalid | PASS    | pricing_plans: negative price (CHECK)                                    | new row for relation "pricing_plans" violates check constraint "chk_plan_price"
+ invalid | PASS    | pricing_plans: invalid plan_type (CHECK)                                 | new row for relation "pricing_plans" violates check constraint "chk_plan_type"
+ invalid | PASS    | pricing_plans: 4-letter currency code (CHAR(3))                          | value too long for type character(3)
+ invalid | PASS    | rentals: rider does not exist (FK)                                       | insert or update on table "rentals" violates foreign key constraint "fk_rental_rider"
+ invalid | PASS    | rentals: bike does not exist (FK)                                        | insert or update on table "rentals" violates foreign key constraint "fk_rental_bike"
+ invalid | PASS    | rentals: pricing plan does not exist (FK)                                | insert or update on table "rentals" violates foreign key constraint "fk_rental_plan"
+ invalid | PASS    | rentals: end station does not exist (FK)                                 | insert or update on table "rentals" violates foreign key constraint "fk_rental_end"
+ invalid | PASS    | rentals: end_time before start_time (CHECK)                              | new row for relation "rentals" violates check constraint "chk_rental_time"
+ invalid | PASS    | rentals: negative total_cost (CHECK)                                     | new row for relation "rentals" violates check constraint "chk_rental_cost"
+ invalid | PASS    | rentals: invalid status (CHECK)                                          | new row for relation "rentals" violates check constraint "chk_rental_status"
+ invalid | PASS    | rentals: cancelled without cancelled_at (CHECK)                          | new row for relation "rentals" violates check constraint "chk_rental_cancel"
+ invalid | PASS    | damage_reports: bike does not exist (FK)                                 | insert or update on table "damage_reports" violates foreign key constraint "fk_damage_bike
+ invalid | PASS    | damage_reports: rider does not exist (FK)                                | insert or update on table "damage_reports" violates foreign key constraint "fk_damage_ride
+ invalid | PASS    | damage_reports: NULL description (NOT NULL)                              | null value in column "description" of relation "damage_reports" violates not-null constrai
+ invalid | PASS    | damage_reports: invalid status (CHECK)                                   | new row for relation "damage_reports" violates check constraint "chk_damage_status"
+ invalid | PASS    | notifications: user does not exist (FK)                                  | insert or update on table "notifications" violates foreign key constraint "fk_notif_user"
+ invalid | PASS    | notifications: rental does not exist (FK)                                | insert or update on table "notifications" violates foreign key constraint "fk_notif_rental
+ invalid | PASS    | notifications: invalid type (CHECK)                                      | new row for relation "notifications" violates check constraint "chk_notif_type"
+ invalid | PASS    | delete bike that has damage reports -> RESTRICT                          | update or delete on table "bikes" violates foreign key constraint "fk_damage_bike" on tabl
+ invalid | PASS    | delete user who has rentals -> blocked (no cascade)                      | update or delete on table "users" violates foreign key constraint "fk_rental_rider" on tab
+ invalid | PASS    | delete station still used by bikes -> blocked                            | update or delete on table "docking_stations" violates foreign key constraint "fk_bike_stat
+ delete  | PASS    | delete user 6 -> its verifications and notifications are CASCADE-deleted | 
+ delete  | PASS    | delete rental 1 -> its 3 notifications are kept with rental_id SET NULL  | 
+(44 rows)
+
+ outcome | count 
+---------+-------
+ PASS    |    44
+(1 row)
+

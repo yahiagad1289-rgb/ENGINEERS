@@ -1,12 +1,22 @@
+
 const express = require("express");
+const cors = require("cors");
 require("dotenv").config();
+
 const { updateLocation, getLocation } = require("./services/location.service");
 const deviceAuth = require("./middleware/deviceAuth");
 const locationAuth = require("./middleware/locationAuth");
+
 const app = express();
 
+app.use(cors());
 app.use(express.json());
 
+// Rental routes
+const rentalRoutes = require("./routes/rental.routes");
+app.use("/api", rentalRoutes);
+
+// Root test
 app.get("/", (req, res) => {
   res.send("Smart Bike Rental API is running!");
 });
@@ -29,6 +39,7 @@ app.post("/api/bikes/:id/location", deviceAuth, async (req, res) => {
 
   try {
     const result = await updateLocation(id, lat, lng);
+
     if (result.rows.length === 0) {
       return res.status(404).json({
         message: "Bike not found"
@@ -69,15 +80,21 @@ app.get("/api/bikes/:id/location", locationAuth, async (req, res) => {
   }
 });
 
-const authRoutes = require('./routes/auth.routes');
-app.use('/api/auth', authRoutes);
+// Authentication routes
+const authRoutes = require("./routes/auth.routes");
+app.use("/api/auth", authRoutes);
 
-const stationRoutes = require('./routes/station.routes');
-app.use('/api/stations', stationRoutes);
+// Station routes
+const stationRoutes = require("./routes/station.routes");
+app.use("/api/stations", stationRoutes);
 
-// Person 8: Reports & Admin
-app.use('/api/reports', require('./routes/report.routes'));
-app.use('/api/admin', require('./routes/admin.routes'));
+// Bike routes
+const bikeRoutes = require("./routes/bike.routes");
+app.use("/api/bikes", bikeRoutes);
+
+// Reports and admin routes
+app.use("/api/reports", require("./routes/report.routes"));
+app.use("/api/admin", require("./routes/admin.routes"));
 
 const PORT = process.env.PORT || 3000;
 

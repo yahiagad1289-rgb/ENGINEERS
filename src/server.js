@@ -1,68 +1,21 @@
-const express = require("express");
-require("dotenv").config();
-const pool = require("./config/db");
-const app = express();
+require('dotenv').config({ quiet: true });
 
-app.use(express.json());
+// Fail fast on missing configuration instead of failing on the first request
+const missing = ['DATABASE_URL', 'JWT_SECRET', 'DEVICE_KEY'].filter((name) => !process.env[name]);
+if (missing.length > 0) {
+  console.error(`Missing environment variables: ${missing.join(', ')}. Copy .env.example to .env and fill it in.`);
+  process.exit(1);
+}
 
-app.get("/", (req, res) => {
-  res.send("Smart Bike Rental API is running!");
-});
-// Update bike GPS location
-app.put("/api/bikes/:id/location", async (req, res) => {
-  const { id } = req.params;
-  const { lat, lng } = req.body || {};
+const app = require('./app');
+const pool = require('./config/db');
 
-  if (
-    !Number.isFinite(lat) ||
-    !Number.isFinite(lng) ||
-    lat < -90 || lat > 90 ||
-    lng < -180 || lng > 180
-  ) {
-    return res.status(400).json({
-      message: "Invalid latitude or longitude"
-    });
-  }
-
-  try {
-    const result = await pool.query(
-      `UPDATE bikes
-       SET lat = $1, lng = $2,
-           location_updated_at = NOW()
-       WHERE bike_id = $3
-       RETURNING *`,
-      [lat, lng, id]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        message: "Bike not found"
-      });
-    }
-
-    res.json({
-      message: "Location updated successfully",
-      bike: result.rows[0]
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      message: "Server error"
-    });
-  }
-});
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
-
-const authRoutes = require('./routes/auth.routes');
-
-
-app.use(express.json());
-
-
-app.use('/api/auth', authRoutes);
-const stationRoutes = require('./routes/station.routes');
-app.use('/api/stations', stationRoutes);
+// Fail fast if the PostgreSQL server (the one pgAdmin shows) is unreachable
+pool.query('SELECT NOW()')
+  .then(() => app.listen(PORT, () => console.log(`API on :${PORT}`)))
+  .catch((err) => {
+    console.error('DB connection failed:', err.message);
+    process.exit(1);
+  });

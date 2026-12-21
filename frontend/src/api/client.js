@@ -1,45 +1,53 @@
 
+
 import axios from "axios";
 
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
     "http://localhost:3000/api",
+
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
-// Attach JWT token to requests
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+// Attach JWT to every API request when available.
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers.Authorization = `Bearer ${token}`;
+    }
 
-  return config;
-});
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-// Handle expired or invalid tokens
+// Handle expired or invalid authentication sessions.
 api.interceptors.response.use(
   (response) => response,
+
   (error) => {
-    const status = error.response?.status;
-    const requestUrl = error.config?.url || "";
+    const url = error.config?.url || "";
 
-    const isAuthRequest =
-      requestUrl.includes("/auth/login") ||
-      requestUrl.includes("/auth/register");
+    const isAuthenticationRequest =
+      url.includes("/auth/login") ||
+      url.includes("/auth/register");
 
-    if (status === 401 && !isAuthRequest) {
+    if (
+      error.response?.status === 401 &&
+      !isAuthenticationRequest &&
+      localStorage.getItem("token")
+    ) {
       localStorage.removeItem("token");
-      localStorage.removeItem("user");
 
       window.dispatchEvent(
         new Event("auth:unauthorized")
       );
-
-      if (window.location.pathname !== "/login") {
-        window.location.href = "/login";
-      }
     }
 
     return Promise.reject(error);

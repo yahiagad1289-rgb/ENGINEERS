@@ -1,0 +1,237 @@
+# Smart Bike Rental App - Backend API
+
+**CSEN303 - Milestone 3** · Node.js + Express REST API on top of the Milestone 2 PostgreSQL database, secured with JWT and tested with Postman.
+
+Team **ENGINEERS** - repository: <https://github.com/yahiagad1289-rgb/ENGINEERS>
+
+---
+
+## Table of contents
+1. [Tech stack](#1-tech-stack)
+2. [Project structure](#2-project-structure)
+3. [Getting started](#3-getting-started)
+4. [Environment variables](#4-environment-variables)
+5. [Authentication and roles](#5-authentication-and-roles)
+6. [API reference](#6-api-reference)
+7. [Business rules](#7-business-rules)
+8. [Backend: how to run, Postman link, user stories](#8-backend-how-to-run-postman-link-user-stories)
+9. [Testing with Postman](#9-testing-with-postman)
+10. [Database notes](#10-database-notes)
+11. [Team and contributions](#11-team-and-contributions)
+12. [GitHub Copilot usage](#12-github-copilot-usage)
+
+---
+
+## 1. Tech stack
+
+| Purpose | Package |
+|---|---|
+| Web framework | `express` 5 |
+| PostgreSQL driver | `pg` (parameterised queries only: `$1`, `$2`, ...) |
+| Password hashing | `bcrypt` |
+| Authentication | `jsonwebtoken` (JWT, 24 h expiry) |
+| QR code generation | `qrcode` |
+| Configuration | `dotenv` |
+| Cross-origin requests | `cors` |
+| Dev server | `nodemon` |
+
+## 2. Project structure
+
+```text
+src/
+  app.js                 Express app: middleware + all routes mounted under /api
+  server.js              Starts the server (checks the .env first)
+  test-db.js             Runs SELECT NOW() to test the database connection
+  config/db.js           PostgreSQL connection pool
+  middleware/
+    auth.middleware.js   authenticateToken (JWT) + requireAdmin
+    deviceAuth.js        x-device-key check for the bikes' GPS hardware
+    errorHandler.js      404 handler + one central JSON error handler
+  routes/                index.js mounts every router; each file maps URL -> controller + middleware
+  controllers/           Read the request, validate it, send the response (NO SQL)
+  services/              ALL SQL lives here (parameterised)
+  utils/                 httpError.js (HttpError, parseId), sustainability.js (distance / CO2 / calories)
+db/                      01_schema.sql, 02_sample_data.sql, 03_milestone3_migration.sql, run_all.sql
+scripts/seed-admin.js    Creates the first administrator account
+postman/                 Exported Postman collection (JSON)
+docs/copilot/            One Copilot screenshot per team member
+```
+
+## 3. Getting started
+
+**Requirements:** Node.js LTS and PostgreSQL 13+ (local, or a hosted one such as Neon / Supabase).
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure
+cp .env.example .env        # then edit DATABASE_URL, JWT_SECRET, DEVICE_KEY
+
+# 3. Create the database (once). WARNING: 01_schema.sql drops and recreates every table.
+createdb bikerental
+psql "$DATABASE_URL" -f db/run_all.sql     # schema + sample data + Milestone 3 migration
+#   Already have the Milestone 2 database loaded? Run only the migration (it is safe to repeat):
+#   psql "$DATABASE_URL" -f db/03_milestone3_migration.sql
+
+# 4. Create an administrator (public registration only creates riders)
+npm run seed:admin          # default: admin@bikeapp.test / Admin@12345 (see .env)
+#   or manually in pgAdmin:  UPDATE users SET role = 'admin' WHERE email = '...';  then log in again
+
+# 5. Check the connection, then start
+npm run test-db
+npm start                   # or: npm run dev   (auto-restart with nodemon)
+```
+
+The API is then available at `http://localhost:3000` (health check: `GET /api/health`).
+
+## 4. Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `PORT` | Port to listen on (default 3000) |
+| `DATABASE_URL` | PostgreSQL connection string. SSL is switched on automatically unless the host is `localhost` |
+| `JWT_SECRET` | Secret used to sign login tokens - use a long random string |
+| `DEVICE_KEY` | Shared secret that the bike GPS devices send in the `x-device-key` header |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Used only by `npm run seed:admin` |
+
+`.env` is listed in `.gitignore` and must **never** be committed. `.env.example` is the template.
+
+## 5. Authentication and roles
+
+* `POST /api/auth/login` returns a JWT. Send it on protected requests as `Authorization: Bearer <token>`.
+* Roles are stored in lowercase in the database: `rider` (default for new accounts) and `admin`.
+* Missing / invalid / expired token -> **401**. Valid token but not an admin on an admin endpoint -> **403**.
+* Bike hardware does not use JWT; it sends `x-device-key: <DEVICE_KEY>` (wrong or missing -> **401**).
+
+All error responses have the same shape: `{ "error": "..." }`.
+
+## 6. API reference
+
+Every path starts with `/api`. "Auth" says who may call it.
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Create a rider. Body: `full_name`, `email`, `password` (min 8 chars). 409 if the e-mail exists |
+| POST | `/api/auth/login` | public | Returns `token` and `user` |
+| GET | `/api/users/me` | JWT | Logged-in user's profile |
+| PATCH | `/api/users/me` | JWT | Update `full_name` and/or `phone` |
+| GET | `/api/users/me/stats` | JWT | Total km, CO2 saved, calories burned (completed rentals) |
+| GET | `/api/stations` | JWT | Stations with `capacity`, `available_bikes` and `bikes_docked` |
+| POST | `/api/stations` | admin | Add a station. Body: `station_name`, `location_description`, optional `latitude`, `longitude`, `capacity` (default 10) |
+| GET | `/api/bikes` | JWT | List bikes. Riders see only *available* bikes; admins may filter `?status=` and `?station_id=` |
+| POST | `/api/bikes` | admin | Add a bike (optional `station_id`). Generates and stores its QR code; returns `qr_payload` and `qr_image` (PNG data URL) |
+| PATCH | `/api/bikes/:id/status` | admin | Body `status`: `available`, `maintenance` or `damaged` |
+| POST | `/api/bikes/:id/unlock` | rider | Body `qr_payload` (optional `pricing_plan_id`). Starts a rental, returns `rental` and `lock: {command: "UNLOCK"}` |
+| POST | `/api/rentals/:id/end` | JWT (owner or admin) | Ends the rental (optional `end_station_id`), locks the bike, returns distance, CO2, calories, cost. 409 if the station is full |
+| GET | `/api/rentals/history` | JWT | The logged-in rider's past rides |
+| GET | `/api/bikes/:id/lock-status` | device key | Lock hardware polls this: `command` is `unlock` or `lock` |
+| POST | `/api/bikes/:id/location` | device key | Body `lat`, `lng`. Called by the bike |
+| GET | `/api/bikes/:id/location` | JWT | Latest `lat`, `lng`, `location_updated_at` |
+| POST | `/api/reports` | JWT | Report a damaged bike. Body `bike_id`, `description` |
+| GET | `/api/reports` | admin | All damage reports (optional `?status=` open, in_review or resolved) |
+| GET | `/api/admin/stats` | admin | Fleet availability, rentals, revenue, users, damage reports |
+
+Status codes used: `200` OK, `201` created, `400` validation error / fake QR, `401` no or invalid token / device key, `403` not allowed for this role (or someone else's rental), `404` not found, `409` conflict (bike taken, active rental, station full), `500` unexpected error.
+
+## 7. Business rules
+
+**Unlock (`POST /api/bikes/:id/unlock`)** - everything runs in **one database transaction** (the bike row is locked), so the bike update and the new rental succeed or fail together:
+
+1. Bike exists -> else **404**
+2. `qr_payload` equals the bike's QR code -> else **400**
+3. Bike is `available` -> else **409**
+4. The rider has no other active rental -> else **409**
+5. Bike becomes `rented` / `UNLOCKED` and leaves its station; an `active` rental is created. If no `pricing_plan_id` is sent, the first active pay-per-ride plan is used.
+
+Two partial unique indexes (`one active rental per rider`, `one active rental per bike`) enforce rules 3-4 in the database as well, even under concurrent requests.
+
+**End rental (`POST /api/rentals/:id/end`)** - one transaction: rental -> `completed`, bike -> `available` / `LOCKED` and docked at `end_station_id` (default: the station it left; **409** if that station is already at capacity), cost = the pricing plan's price, a `rental_ended` notification is stored.
+
+**Ride statistics** (documented assumptions):
+
+| Value | How it is calculated |
+|---|---|
+| Distance | Straight-line (haversine) distance from the start station to the end station if one is given, otherwise to the bike's last GPS fix **sent during this ride**. If no coordinates exist: ride time x 15 km/h (`distance_source` says `gps` or `estimated`) |
+| CO2 saved | distance x **0.12 kg/km** (average car) |
+| Calories | distance x **40 kcal/km** (moderate cycling) |
+
+## 8. Backend: how to run, Postman link, user stories
+
+* **Run:** `npm install` -> copy `.env.example` to `.env` -> load the database (section 3) -> `npm run dev`.
+* **Postman collection (share link):** `<PASTE THE POSTMAN "Share -> Via link" URL HERE>`
+* **Endpoint -> user story** (stories from Milestone 1, Steps 3-4):
+
+| Endpoint | User story |
+|---|---|
+| `GET /api/stations`, `GET /api/bikes`, `GET /api/bikes/:id/location` | US-001 View available bikes and docking stations |
+| `POST /api/bikes/:id/unlock`, `GET /api/bikes/:id/lock-status`, `POST /api/bikes/:id/location` | US-004 Unlock a bike and start a rental |
+| `GET /api/rentals/history`, `POST /api/rentals/:id/end` (cost on return) | US-003 View rental history and costs |
+| `POST /api/rentals/:id/end` | US-005 Return a bike at a docking station |
+| `POST /api/reports` | US-007 Report a damaged bike |
+| `GET /api/reports` | US-007 Admin reviews damage reports |
+| `GET /api/users/me`, `PATCH /api/users/me`, `GET /api/users/me/stats` | US-008 View and update personal profile |
+| `PATCH /api/bikes/:id/status` | US-010 Mark damaged bikes as unavailable |
+| `POST /api/bikes`, `POST /api/stations` | US-011 Add bikes and docking stations |
+| `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/admin/stats` | Supporting endpoints (authentication and fleet statistics) required by the Milestone 3 brief |
+
+Rental start/end also store `rental_started` / `rental_ended` notifications in the database (US-009).
+Not part of the Milestone 3 endpoint list and therefore not implemented yet: US-002, US-006, US-012, US-013, US-014 and US-015.
+
+## 9. Testing with Postman
+
+The collection is in `postman/Smart Bike Rental API.postman_collection.json` (48 requests, every one with automatic tests).
+
+1. Start the server and run `npm run seed:admin` once.
+2. In Postman: **Import** the JSON file.
+3. Open the collection -> **Variables**. `baseUrl` is `http://localhost:3000`; `deviceKey` must equal `DEVICE_KEY` in your `.env`; `adminEmail`/`adminPassword` must match the seeded admin.
+4. Click **Run collection** (Collection Runner), keep the folder order, and press **Run**.
+
+Folders: Authentication, Users, Stations, Bikes, Rentals, Location, Reports & Admin, Negative Tests.
+Variables: `baseUrl`, `riderToken`, `adminToken`, `bikeId`, `qrPayload`, `deviceKey` (filled in automatically by the test scripts) plus `riderEmail`, `riderPassword`, `adminEmail`, `adminPassword`, `stationId`, `rentalId`, `reportId`.
+
+**Required negative tests** (folder *Negative Tests*):
+
+| Test | Expected |
+|---|---|
+| Request without token | 401 |
+| Rider accesses admin endpoint | 403 |
+| Fake QR code | 400 |
+| Unlock an already rented bike (second unlock) | 409 |
+| Bike does not exist | 404 |
+
+## 10. Database notes
+
+The Milestone 2 schema (`db/01_schema.sql`) is used unchanged. `db/03_milestone3_migration.sql` only **adds** what the API needs:
+
+* `users.phone`, `docking_stations.capacity`
+* `bikes.lat`, `bikes.lng`, `bikes.location_updated_at`, `bikes.lock_state` (`LOCKED`/`UNLOCKED`)
+* `rentals.distance_km`, `rentals.co2_saved_kg`, `rentals.calories_burned`
+* table `qr_codes` (QR image for every generated bike)
+* the two partial unique indexes described above
+
+Things that follow from the ERD and are worth knowing:
+
+* Roles and statuses are lowercase in the database (`rider`, `admin`, `available`, `rented`, ...). The API returns them as stored.
+* `docking_stations.capacity` (default 10) was added by the migration; it is used for the "station full" 409.
+* Unlocking removes the bike from its station (`current_station_id = NULL`), as described in the database README.
+
+## 11. Team and contributions
+
+| Team member | Area | Main files |
+|---|---|---|
+| Yahia gad | Project setup and database connection | `package.json`, `src/config/db.js`, `src/test-db.js`, `.env.example` |
+| Ammar diaa | Authentication | `auth.routes.js`, `auth.controller.js`, `auth.service.js`, `auth.middleware.js` |
+| Aly zaher | User APIs | `user.routes.js`, `user.controller.js`, `user.service.js` |
+| Hania hazem | Stations | `station.routes.js`, `station.controller.js`, `station.service.js` |
+| Ahmed fady | Bikes and QR codes | `bike.routes.js`, `bike.controller.js`, `bike.service.js` |
+| Ziad dwidar | Unlock and rentals | `rental.routes.js`, `rental.controller.js`, `rental.service.js`, `utils/sustainability.js` |
+| Judy magdy | Live GPS | `location.routes.js`, `location.controller.js`, `location.service.js`, `deviceAuth.js` |
+| Abderlhman mohamed | Reports and admin statistics | `report.routes.js`, `admin.routes.js`, `report.controller.js`, `report.service.js` |
+| Hamza gad | Integration, Postman, GitHub | `app.js`, `server.js`, `errorHandler.js`, `routes/index.js`, `postman/`, `README.md`, `db/03_milestone3_migration.sql` |
+
+Rules followed by everyone: controllers contain no SQL, all SQL is in services and uses `$1, $2` placeholders, `.env` is never committed, each member works on their own branch and commits their own work.
+
+## 12. GitHub Copilot usage
+
+Each member's Copilot screenshot is in [`docs/copilot/`](docs/copilot/).

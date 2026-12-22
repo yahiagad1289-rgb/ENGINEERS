@@ -1,10 +1,12 @@
-// Person 3: User APIs. Mounted in routes/index.js as router.use('/users', userRoutes)
 const router = require('express').Router();
-const { authenticateToken: authenticate } = require('../middleware/auth.middleware');
 const ctrl = require('../controllers/user.controller');
+const { authenticateToken } = require('../middleware/auth.middleware');
 
-router.get('/me', authenticate, ctrl.getMe);
-router.patch('/me', authenticate, ctrl.updateMe);
-router.get('/me/stats', authenticate, ctrl.getMyStats);
+// All user endpoints need a valid JWT
+router.use(authenticateToken);
+
+router.get('/me', ctrl.getMe);
+router.patch('/me', ctrl.updateMe);
+router.get('/me/stats', ctrl.getMyStats);
 
 module.exports = router;

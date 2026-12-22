@@ -1,83 +1,60 @@
-import { Routes, Route, Navigate } from "react-router-dom";
-
-import Navbar from "./components/Navbar";
-import ProtectedRoute from "./components/ProtectedRoute";
-
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ActiveRide from "./pages/ActiveRide";
-import Stations from "./pages/Stations";
-import Bikes from "./pages/Bikes";
-import Unlock from "./pages/Unlock";
-import History from "./pages/History";
-import Profile from "./profile";
-import DamageReport from "./pages/DamageReport";
-
-function Placeholder({ title }) {
-  return (
-    <div style={{ padding: "24px" }}>
-      <h1>{title}</h1>
-      <p>
-        This page will be implemented by the assigned team member.
-      </p>
-    </div>
-  );
-}
+import React from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import ProtectedRoute from './components/ProtectedRoute';
+import HomePage from './pages/HomePage';
+import BikesPage from './pages/BikesPage';
+import BikeDetailPage from './pages/BikeDetailPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import DashboardPage from './pages/DashboardPage';
+import ProfilePage from './pages/ProfilePage';
+import AdminPage from './pages/AdminPage';
 
 export default function App() {
   return (
-    <>
-      <Navbar />
-
-      <Routes>
-        <Route
-          path="/"
-          element={<Navigate to="/stations" replace />}
-        />
-
-        {/* Public Authentication Pages */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-
-        {/* Protected Rider Pages */}
-        <Route element={<ProtectedRoute />}>
-          <Route path="/stations" element={<Stations />} />
-          <Route path="/bikes" element={<Bikes />} />
-          <Route path="/unlock/:bikeId" element={<Unlock />} />
-          <Route
-            path="/ride"
-            element={<Placeholder title="Active Ride" />}
-          />
-          <Route path="/history" element={<History />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/report" element={<DamageReport />} />
-        </Route>
-
-        {/* Protected Admin Pages */}
-        <Route element={<ProtectedRoute adminOnly />}>
-          <Route
-            path="/admin/stations"
-            element={<Placeholder title="Admin Stations" />}
-          />
-          <Route
-            path="/admin/bikes"
-            element={<Placeholder title="Admin Bikes" />}
-          />
-          <Route
-            path="/admin/reports"
-            element={<Placeholder title="Admin Reports" />}
-          />
-          <Route
-            path="/admin/stats"
-            element={<Placeholder title="Admin Statistics" />}
-          />
-        </Route>
-
-        <Route
-          path="*"
-          element={<Placeholder title="Page Not Found" />}
-        />
-      </Routes>
-    </>
+    <AuthProvider>
+      <BrowserRouter>
+        <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+          <Navbar />
+          <main style={{ flex: 1 }}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/bikes" element={<BikesPage />} />
+              <Route path="/bikes/:id" element={<BikeDetailPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute adminOnly>
+                    <AdminPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </main>
+          <Footer />
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

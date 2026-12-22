@@ -1,61 +1,52 @@
-// Service: business rules + SQL. No req/res here.
 const pool = require('../config/db');
-const HttpError = require('../utils/httpError');
+const { HttpError } = require('../utils/httpError');
 
-// password_hash is never selected, so it can never leak to the client
-const PUBLIC_COLUMNS = 'user_id, full_name, email, phone, role, created_at';
+const PROFILE_COLUMNS = 'user_id AS id, full_name, email, phone, role, created_at, updated_at';
 
 async function getProfile(userId) {
   const { rows } = await pool.query(
-    `SELECT ${PUBLIC_COLUMNS} FROM users WHERE user_id = $1`,
+    `SELECT ${PROFILE_COLUMNS} FROM users WHERE user_id = $1`,
     [userId]
   );
-  if (!rows[0]) throw new HttpError(404, 'User not found');
+  if (rows.length === 0) throw new HttpError(404, 'User not found');
   return rows[0];
 }
 
+// Only the fields that were sent are updated. Column names are fixed literals,
+// every value goes through a $n placeholder.
 async function updateProfile(userId, { full_name, phone }) {
-  if (full_name === undefined && phone === undefined) {
-    throw new HttpError(400, 'Send full_name and/or phone');
+  const sets = [];
+  const values = [];
+  if (full_name !== undefined) {
+    values.push(full_name);
+    sets.push(`full_name = $${values.length}`);
   }
-  if (full_name !== undefined &&
-      (typeof full_name !== 'string' || !full_name.trim() || full_name.trim().length > 120)) {
-    throw new HttpError(400, 'full_name must be 1-120 characters');
+  if (phone !== undefined) {
+    values.push(phone);
+    sets.push(`phone = $${values.length}`);
   }
-  if (phone !== undefined &&
-      (typeof phone !== 'string' || !/^\+?[0-9]{8,15}$/.test(phone.trim()))) {
-    throw new HttpError(400, 'phone must be 8-15 digits, optionally starting with +');
-  }
+  values.push(userId);
 
-  // COALESCE keeps the old value when a field was not sent
   const { rows } = await pool.query(
-    `UPDATE users
-        SET full_name = COALESCE($2, full_name),
-            updated_at = NOW(),
-            phone     = COALESCE($3, phone)
-      WHERE user_id = $1
-      RETURNING ${PUBLIC_COLUMNS}`,
-    [userId, full_name?.trim() ?? null, phone?.trim() ?? null]
+    `UPDATE users SET ${sets.join(', ')}, updated_at = NOW()
+     WHERE user_id = $${values.length}
+     RETURNING ${PROFILE_COLUMNS}`,
+    values
   );
-  if (!rows[0]) throw new HttpError(404, 'User not found');
+  if (rows.length === 0) throw new HttpError(404, 'User not found');
   return rows[0];
 }
 
 async function getStats(userId) {
-  // LEFT JOIN: a user with no rides still gets a row of zeros.
-  // Only completed rides are counted.
   const { rows } = await pool.query(
-    `SELECT COUNT(r.rental_id)::int                  AS total_rides,
-            COALESCE(SUM(r.distance_km), 0)::float     AS total_distance_km,
-            COALESCE(SUM(r.co2_saved_g), 0)::float     AS total_co2_saved_g,
-            COALESCE(SUM(r.calories_burned), 0)::float AS total_calories_burned
-       FROM users u
-       LEFT JOIN rentals r ON r.rider_id = u.user_id AND r.rental_status = 'completed'
-      WHERE u.user_id = $1
-      GROUP BY u.user_id`,
+    `SELECT COUNT(*)::int                              AS total_rentals,
+            COALESCE(SUM(distance_km), 0)::float       AS total_distance_km,
+            COALESCE(SUM(co2_saved_kg), 0)::float      AS total_co2_saved_kg,
+            COALESCE(SUM(calories_burned), 0)::float   AS total_calories_burned
+     FROM rentals
+     WHERE rider_id = $1 AND rental_status = 'completed'`,
     [userId]
   );
-  if (!rows[0]) throw new HttpError(404, 'User not found');
   return rows[0];
 }
 

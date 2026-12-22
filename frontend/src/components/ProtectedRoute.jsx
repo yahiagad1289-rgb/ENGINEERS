@@ -1,22 +1,26 @@
+import React from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
-import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-
-export default function ProtectedRoute({ adminOnly = false }) {
+export default function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
 
   if (loading) {
-    return <p>Checking authentication...</p>;
+    return (
+      <div className="container section" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+        Loading...
+      </div>
+    );
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (adminOnly && user.role !== "admin") {
-    return <Navigate to="/stations" replace />;
+  if (adminOnly && String(user.role).toLowerCase() !== 'admin') {
+    return <Navigate to="/dashboard" replace />;
   }
 
-  return <Outlet />;
+  return children;
 }
-
